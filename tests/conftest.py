@@ -52,7 +52,8 @@ class Booth:
     def open(self, warm=True): self.page.goto(self.app); self.ready(warm)
     def ready(self, warm=True):
         self.page.wait_for_function("document.querySelector('#video').videoWidth > 0")
-        if warm: self.page.wait_for_function("import('./js/segment.js').then((m) => m.status.startsWith('Ready'))", timeout=60000)  # one-time library load
+        if warm:  # one-time library load. A promise counts as true in wait_for_function, so watch a plain value.
+            self.page.evaluate("import('./js/segment.js').then((m) => { setInterval(() => { window.__engine = m.status; }, 100); })"); self.page.wait_for_function("(window.__engine || '').startsWith('Ready')", timeout=60000)
     def shoot(self): self.on("start"); self.page.tap("#startBtn"); self.on("count", 3000); self.on("edit", 9000)
     def pending(self):
         return self.page.evaluate("""() => new Promise((ok) => { const r = indexedDB.open('nye-booth'); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').getAll();
