@@ -49,7 +49,7 @@
         <button id="save" type="button" class="go big">Save</button>
       </div>
     </div>
-    <input id="ownFile" type="file" accept="image/*" hidden>
+    <input id="ownFile" type="file" accept="image/*,image/gif" hidden>
   </section>
 
   <section id="saved" class="screen">
@@ -91,6 +91,12 @@
       <div class="grid"><button class="go">Save settings</button><button id="test" type="button" class="quiet">Test upload</button></div>
       <p id="configNote" role="status"></p>
     </form>
+    <h2>Backgrounds</h2>
+    <p class="help">Add pictures or GIFs for every guest to choose from. They stay on this phone.</p>
+    <button id="bgAdd" type="button" class="quiet">Add pictures or GIFs</button>
+    <input id="bgFiles" type="file" accept="image/*,image/gif" multiple hidden>
+    <p id="bgNote" role="status"></p>
+    <div id="bgList"></div>
     <h2>Photo folder</h2>
     <div class="grid"><button id="openFolder" type="button" class="quiet">Open folder</button><button id="showQr" type="button" class="quiet">Folder QR code</button></div>
     <p id="folderNote" role="status"></p>

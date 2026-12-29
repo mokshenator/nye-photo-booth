@@ -5,7 +5,9 @@ import * as store from './store.js';
 import * as uploads from './upload.js';
 import * as settings from './settings.js';
 import { BACKGROUNDS } from './backgrounds.js';
-import { compose, toJpeg, free } from './render.js';
+import { compose, mover, moves, toJpeg, free } from './render.js';
+import { openMedia } from './media.js';
+import * as library from './library.js';
 import { cutOut, warmUp } from './segment.js';
 import { setupHost } from './host.js';
 
@@ -80,11 +82,11 @@ function setNote(text, idle = false) { $('note').textContent = text; if (idle) $
 
 function dropShot() {
   if (!shot) return;
-  shot.gone = true; free(shot.photo); if (shot.alpha) free(shot.alpha); if (shot.look.own) free(shot.look.own);
+  shot.gone = true; stopMotion(); free(shot.photo); if (shot.alpha) free(shot.alpha); shot.look.source?.close();
   shot = null; $('preview').width = 0;
 }
 function beginEdit(photo) {
-  const s = shot = { id: store.newId(), photo, alpha: null, gone: false, saving: false, look: { background: 'none', own: null, filter: 'none', frame: false } };
+  const s = shot = { id: store.newId(), photo, alpha: null, gone: false, saving: false, look: { background: 'none', source: null, time: 3, filter: 'none', frame: false } };
   lastTouch = Date.now(); setNote(''); marks(); $('save').disabled = $('retake').disabled = false; $('save').textContent = 'Save'; $('busy').hidden = true;
   $('backgrounds').scrollLeft = $('filters').scrollLeft = 0;
   show('edit'); draw();
@@ -100,8 +102,22 @@ function beginEdit(photo) {
   })().catch((e) => { console.warn('background removal failed', e); s.cutFailed = true; });
 }
 function draw() {
+  stopMotion();
   const s = shot, c = compose(s.photo, s.alpha, s.look, 1280), p = $('preview');
   p.width = c.width; p.height = c.height; p.getContext('2d').drawImage(c, 0, 0); free(c);
+  if (s.alpha && moves(s.look) && !matchMedia('(prefers-reduced-motion: reduce)').matches) startMotion(s);
+}
+// Moving backgrounds play while guests choose. Saving keeps the moment that is on the screen.
+let motion = null;
+function stopMotion() { if (motion) { clearTimeout(motion.timer); motion.m.close(); motion = null; } }
+function startMotion(s) {
+  const me = motion = { m: mover(s.photo, s.alpha, s.look, 900), timer: 0 }, from = performance.now() - s.look.time * 1000;
+  const tick = () => {
+    const t = performance.now();
+    if (!document.hidden) { s.look.time = (t - from) / 1000; s.look.source?.step(t); me.m.paint($('preview')); }
+    const cost = performance.now() - t; me.timer = setTimeout(tick, Math.max(12, 60 - cost, cost * 0.6)); // always leaves time for touches
+  };
+  me.timer = setTimeout(tick, 60);
 }
 let drawing = 0;
 async function update() {
@@ -123,14 +139,34 @@ function marks() {
   document.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.filter === l.filter));
   $('frameBtn').setAttribute('aria-pressed', l.frame);
 }
-function buildChoices() {
-  const add = (label, id, pic) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.bg = id; b.append(pic, label); $('backgrounds').append(b); return b; };
+// The host's own backgrounds come first, then the moving ones, then the still ones.
+let tileUrls = [];
+async function buildBackgrounds() {
+  let mine = []; try { mine = await library.list(); } catch (e) { console.info('added backgrounds not available', e); }
+  $('backgrounds').replaceChildren(); tileUrls.forEach((u) => URL.revokeObjectURL(u)); tileUrls = [];
+  const add = (label, id, pic, moving) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.bg = id; if (moving) { b.className = 'moving'; b.setAttribute('aria-label', `${label}, moving`); } b.append(pic, label); $('backgrounds').append(b); return b; };
   const icon = (t) => Object.assign(document.createElement('i'), { textContent: t, ariaHidden: 'true' });
-  const pick = (id) => { if (shot && !shot.saving) { shot.look.background = id; update(); } };
+  const pick = (id) => { if (shot && !shot.saving) { picking++; shot.look.background = id; update(); } };
   add('None', 'none', icon('○')).onclick = () => pick('none');
   $('backgrounds').lastChild.setAttribute('aria-label', 'No background');
-  for (const b of BACKGROUNDS) { const c = document.createElement('canvas'); c.width = 256; c.height = 172; b.draw(c.getContext('2d'), 256, 172); add(b.name, b.id, c).onclick = () => pick(b.id); }
   add('Add my own', 'own', icon('+')).onclick = () => { if (shot && !shot.saving) { pickingFile = true; $('ownFile').value = ''; $('ownFile').click(); } };
+  mine.forEach((m, i) => {
+    const img = new Image(), u = URL.createObjectURL(new Blob([m.thumb], { type: 'image/jpeg' })); tileUrls.push(u); img.src = u; img.alt = '';
+    add(`Party ${i + 1}`, m.id, img, m.moving).onclick = () => { if (shot && !shot.saving) useMedia(m.id, () => library.load(m.id)); };
+  });
+  for (const b of BACKGROUNDS) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 256; c.height = 172; b.draw(g, 256, 172); b.over?.(g, 256, 172, 3); add(b.name, b.id, c, !!b.over).onclick = () => pick(b.id); }
+  if (shot) marks();
+}
+let picking = 0;
+async function useMedia(id, opening) {
+  const s = shot, turn = ++picking;
+  try {
+    const m = await opening();
+    if (s.gone || s.saving || turn !== picking) return m.close();
+    stopMotion(); s.look.source?.close(); s.look.source = m; s.look.background = id; update();
+  } catch (e) { console.info('background not opened', e); if (!s.gone && turn === picking) setNote('That picture couldn’t be opened. Try another one.'); }
+}
+function buildFilters() {
   for (const [id, name] of [['none', 'No filter'], ['warm', 'Warm'], ['mono', 'Black & white'], ['glam', 'Glam']]) {
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: name }); b.dataset.filter = id;
     b.onclick = () => { if (shot && !shot.saving) { shot.look.filter = id; update(); } }; $('filters').append(b);
@@ -142,16 +178,7 @@ $('ownFile').addEventListener('cancel', () => { pickingFile = false; touched(); 
 $('ownFile').onchange = async () => {
   pickingFile = false; touched();
   const file = $('ownFile').files[0], s = shot; if (!file || !s || s.saving) return;
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image(); img.src = url; await img.decode();
-    if (s.gone || s.saving) return;
-    const k = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    if (s.look.own) free(s.look.own);
-    s.look.own = c; s.look.background = 'own'; update();
-  } catch { setNote('That picture couldn’t be opened. Try another one.'); }
-  finally { URL.revokeObjectURL(url); }
+  useMedia('own', async () => openMedia(await file.arrayBuffer()));
 };
 
 $('retake').onclick = async () => {
@@ -171,7 +198,7 @@ setInterval(() => { // 60 seconds without a touch
 // ---------- save ----------
 async function save() {
   const s = shot; if (!s || s.saving) return;
-  s.saving = true; $('save').disabled = $('retake').disabled = true; $('save').textContent = 'Saving…'; setNote('');
+  s.saving = true; stopMotion(); $('save').disabled = $('retake').disabled = true; $('save').textContent = 'Saving…'; setNote('');
   try {
     await painted();
     if (s.look.background !== 'none' && s.found === undefined && !s.cutFailed) await Promise.race([s.cut, wait(40_000)]);
@@ -184,6 +211,7 @@ async function save() {
     console.warn('save failed', e);
     s.saving = false; lastTouch = Date.now(); $('save').disabled = $('retake').disabled = false; $('save').textContent = 'Try again';
     setNote(e?.name === 'QuotaExceededError' ? 'This phone is out of space. Please tell the host.' : 'That didn’t save. Tap Try again, or tell the host.');
+    if (s.alpha && moves(s.look)) draw();
     return;
   }
   lastSaved = s.id; saidState(LOCAL); show('saved'); dropShot();
@@ -197,9 +225,9 @@ $('next').onclick = () => { savedRun++; goToStart(); };
 
 // ---------- begin ----------
 $('ticks').innerHTML = Array.from({ length: 12 }, (_, i) => `<line x1="100" y1="10" x2="100" y2="${i ? 19 : 26}" class="${i ? '' : 'twelve'}" transform="rotate(${i * 30} 100 100)"/>`).join('');
-buildChoices();
+buildFilters(); buildBackgrounds();
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('#host')) e.preventDefault(); });
-setupHost({ camera, badge: $('badge'), onOpen: () => { countdownRun++; show('start'); }, onClose: () => { if (!settings.configured()) hint(); goToStart(); } });
+setupHost({ camera, badge: $('badge'), onBackgrounds: buildBackgrounds, onOpen: () => { countdownRun++; show('start'); }, onClose: () => { if (!settings.configured()) hint(); goToStart(); } });
 function hint() { if (!lastSaved) { $('lastSave').textContent = 'Host: hold the 2027 badge to set up Drive'; $('lastSave').hidden = settings.configured(); } }
 hint(); stayAwake();
 navigator.storage?.persist?.().catch(() => {});

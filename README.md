@@ -23,6 +23,14 @@ Never put the folder ID, folder link, script URL or passcode in this repository.
 
 **If the script is locked** after repeated wrong passcodes, wait 10 minutes, or run `unlock` from the editor.
 
+## Add your own backgrounds
+
+Hold the **2027** badge, enter the passcode and scroll to **Backgrounds**. Tap **Add pictures or GIFs** and choose as many as you like, up to 40 in all. Every guest then sees them first in the background row, as Party 1, Party 2 and so on. **Remove** takes one away. They stay on that phone and are never uploaded.
+
+Backgrounds with a small play mark move on the screen: four are built in, and GIFs move too. The saved photo is a still picture of the moment when Save was tapped. If a GIF from the Photos app does not move, save it to the Files app and choose it from there.
+
+Guests can also use a picture or GIF for one photo with **Add my own**.
+
 ## 10 minute test on the iPhone
 
 Use a normal Safari tab, not Private Browsing, because private tabs erase saved photos. Use the same tab type at the party: a Home Screen icon keeps its own separate settings and photos.
@@ -31,7 +39,7 @@ Use a normal Safari tab, not Private Browsing, because private tabs erase saved 
 2. Hold the **2027** badge for 2 seconds. Enter the script URL and passcode and tap **Test upload**. Wait until **Works offline** says "Ready" and **Background changer** says "Ready (GPU)" or "Ready (CPU)".
 3. Take a photo. Check for five beeps, big numbers and a white flash.
 4. Hold up some writing. It should look reversed in the preview and normal in the saved photo.
-5. With two or more people, arms raised, try three backgrounds, each filter and the frame. Tap **Save** and wait for "Saved to Drive".
+5. With two or more people, arms raised, try three backgrounds, including a moving one, each filter and the frame. Tap **Save** and wait for "Saved to Drive".
 6. Open the folder in Drive. There should be two files for that photo: finished and original.
 7. Tap **Retake** once. Then take another photo and leave the phone alone for 60 seconds. It should save itself and return to Start.
 8. Turn on Airplane Mode, with Wi-Fi off. Reload the page, then take and save a photo. It should say "Saved on this phone, will upload".
@@ -58,7 +66,7 @@ Use a normal Safari tab, not Private Browsing, because private tabs erase saved 
 ## For developers
 
     pip install -r tests/requirements.txt && playwright install webkit
-    pytest tests
+    pytest tests          # or run each file on its own at the same time, which is quicker
 
 The tests use a pretend camera and run the real `Code.gs` against a pretend Drive. After changing any app file, run `python3 tools/make_sw.py`, so that phones pick up the new version.
 

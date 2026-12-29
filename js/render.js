@@ -6,29 +6,59 @@ const free = (c) => { c.width = c.height = 0; }; // Safari holds canvas memory u
 
 function cover(g, img, w, h) {
   const iw = img.width, ih = img.height, k = Math.max(w / iw, h / ih);
+  g.fillStyle = '#11122b'; g.fillRect(0, 0, w, h); // shows through see-through pictures
   g.drawImage(img, (w - iw * k) / 2, (h - ih * k) / 2, iw * k, ih * k);
 }
+const find = (id) => BACKGROUNDS.find((b) => b.id === id);
+const isMedia = (id) => id === 'own' || id.startsWith('lib-'); // a picture or GIF, held in look.source
+export const moves = (look) => (isMedia(look.background) ? !!look.source?.moving : !!find(look.background)?.over);
 
-// look = { background: 'none' | id | 'own', own: canvas, filter, frame }
+function cut(photo, alpha, w, h) {
+  const people = canvas(w, h), p = people.getContext('2d');
+  p.imageSmoothingQuality = 'high'; p.drawImage(photo, 0, 0, w, h);
+  p.globalCompositeOperation = 'destination-in'; p.drawImage(alpha, 0, 0, w, h);
+  return people;
+}
+// Moving backgrounds are a still base plus an "over" layer that depends only on the time.
+function scene(g, w, h, look, base) {
+  if (isMedia(look.background)) return cover(g, look.source.image, w, h);
+  const b = find(look.background);
+  if (base) g.drawImage(base, 0, 0); else b.draw(g, w, h);
+  b.over?.(g, w, h, look.time);
+}
+function filter(g, out, w, h, name) {
+  if (name === 'glam') glam(g, out, w, h);
+  if (PIXEL[name]) eachPixel(g, w, h, PIXEL[name]);
+}
+
+// look = { background: 'none' | id | 'own' | 'lib-…', source: from openMedia, time: seconds, filter, frame }
 export function compose(photo, alpha, look, maxSide = Infinity) {
   const k = Math.min(1, maxSide / Math.max(photo.width, photo.height));
   const w = Math.round(photo.width * k), h = Math.round(photo.height * k), out = canvas(w, h), g = out.getContext('2d');
   g.imageSmoothingQuality = 'high';
   if (look.background !== 'none' && alpha) {
-    const people = canvas(w, h), p = people.getContext('2d');
-    p.imageSmoothingQuality = 'high';
-    p.drawImage(photo, 0, 0, w, h);
-    p.globalCompositeOperation = 'destination-in';
-    p.drawImage(alpha, 0, 0, w, h);
-    if (look.background === 'own') cover(g, look.own, w, h);
-    else BACKGROUNDS.find((b) => b.id === look.background).draw(g, w, h);
-    g.drawImage(people, 0, 0);
-    free(people);
+    const people = cut(photo, alpha, w, h);
+    scene(g, w, h, look); g.drawImage(people, 0, 0); free(people);
   } else g.drawImage(photo, 0, 0, w, h);
-  if (look.filter === 'glam') glam(g, out, w, h);
-  if (PIXEL[look.filter]) eachPixel(g, w, h, PIXEL[look.filter]);
+  filter(g, out, w, h, look.filter);
   if (look.frame) frame(g, w, h);
   return out;
+}
+
+// Repaints a moving background quickly: everything that stays still is prepared once.
+export function mover(photo, alpha, look, maxSide) {
+  const k = Math.min(1, maxSide / Math.max(photo.width, photo.height)), w = Math.round(photo.width * k), h = Math.round(photo.height * k);
+  const out = canvas(w, h), g = out.getContext('2d', { willReadFrequently: !!PIXEL[look.filter] }), people = cut(photo, alpha, w, h), b = find(look.background);
+  let base = null, top = null;
+  if (b) { base = canvas(w, h); b.draw(base.getContext('2d'), w, h); }
+  if (look.frame) { top = canvas(w, h); frame(top.getContext('2d'), w, h); }
+  return {
+    paint(target) {
+      scene(g, w, h, look, base); g.drawImage(people, 0, 0); filter(g, out, w, h, look.filter); if (top) g.drawImage(top, 0, 0);
+      const t = target.getContext('2d'); t.imageSmoothingQuality = 'high'; t.drawImage(out, 0, 0, target.width, target.height);
+    },
+    close() { [out, people, base, top].forEach((c) => c && free(c)); },
+  };
 }
 
 const curve = (v, c) => { v /= 255; return 255 * (v + c * (v * v * (3 - 2 * v) - v)); }; // gentle contrast
@@ -88,4 +118,4 @@ export async function toJpeg(c) {
   }
   return last.arrayBuffer();
 }
-export { free };
+export { canvas, cover, free };

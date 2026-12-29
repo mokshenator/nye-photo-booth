@@ -4,6 +4,7 @@ import * as store from './store.js';
 import * as uploads from './upload.js';
 import { zip } from './zip.js';
 import * as segment from './segment.js';
+import * as library from './library.js';
 import qrcode from '../vendor/qrcode-generator-2.0.4/qrcode.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,7 @@ async function testPhoto() {
   return c.toDataURL('image/jpeg', 0.8).split(',')[1];
 }
 
-export function setupHost({ camera, badge, onOpen, onClose }) {
+export function setupHost({ camera, badge, onOpen, onClose, onBackgrounds }) {
   let timer = 0;
   const release = () => { clearTimeout(timer); badge.classList.remove('held'); };
   badge.addEventListener('pointerdown', () => { badge.classList.add('held'); timer = setTimeout(() => { release(); open(); }, 1600); });
@@ -47,7 +48,7 @@ export function setupHost({ camera, badge, onOpen, onClose }) {
 
   async function fill() {
     const s = settings.load(); $('url').value = s.url || ''; $('pass').value = s.passcode || ''; $('configNote').textContent = '';
-    refresh();
+    refresh(); showBackgrounds();
   }
   async function refresh() {
     try { $('pending').textContent = (await store.pendingIds()).length; } catch { $('pending').textContent = 'Unknown'; }
@@ -100,6 +101,31 @@ export function setupHost({ camera, badge, onOpen, onClose }) {
     $('qrBox').hidden = false; $('folderNote').textContent = 'Guests can open it only if you have shared the folder in Drive.';
   };
   $('print').onclick = () => window.print();
+
+  // ---------- backgrounds ----------
+  let urls = [];
+  async function showBackgrounds() {
+    let mine = []; try { mine = await library.list(); } catch { $('bgNote').textContent = 'Added backgrounds can’t be read right now.'; }
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    $('bgList').replaceChildren(...mine.map((m, i) => {
+      const d = document.createElement('div'), img = new Image(), b = Object.assign(document.createElement('button'), { type: 'button', className: 'quiet', textContent: 'Remove' });
+      const u = URL.createObjectURL(new Blob([m.thumb], { type: 'image/jpeg' })); urls.push(u); img.src = u; img.alt = `Party ${i + 1}${m.moving ? ', moving' : ''}`; if (m.moving) d.className = 'moving';
+      b.setAttribute('aria-label', `Remove Party ${i + 1}`); b.onclick = async () => { b.disabled = true; try { await library.remove(m.id); $('bgNote').textContent = ''; } catch { $('bgNote').textContent = 'That one could not be removed. Try again.'; } await showBackgrounds(); onBackgrounds(); };
+      d.append(img, b); return d;
+    }));
+  }
+  $('bgAdd').onclick = () => { $('bgFiles').value = ''; $('bgFiles').click(); };
+  $('bgFiles').onchange = async () => {
+    const files = [...$('bgFiles').files]; if (!files.length) return;
+    $('bgAdd').disabled = true; let added = 0, moving = 0, bad = 0, stop = '';
+    for (const f of files) {
+      $('bgNote').textContent = `Adding ${added + bad + 1} of ${files.length}…`;
+      try { const r = await library.add(f); added++; if (r.moving) moving++; }
+      catch (e) { if (e.full) { stop = ` You can keep up to ${library.LIMIT}. Remove some to add more.`; break; } if (e?.name === 'QuotaExceededError') { stop = ' This phone is out of space.'; break; } bad++; }
+    }
+    $('bgNote').textContent = `Added ${added}${moving ? `, ${moving} moving` : ''}.${bad ? ` ${bad} couldn’t be opened.` : ''}${stop}`;
+    $('bgAdd').disabled = false; await showBackgrounds(); onBackgrounds();
+  };
 
   // ---------- export ----------
   function clearExport() { exportUrls.forEach((u) => URL.revokeObjectURL(u)); exportUrls = []; $('exportBox').replaceChildren(); $('exportBox').hidden = true; }

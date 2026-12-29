@@ -1,7 +1,7 @@
 import io, re, time
 import pytest
 from PIL import Image
-from conftest import PASSCODE
+from conftest import PASSCODE, PORT, free_port
 
 ON_PHONE, ON_DRIVE = "Saved on this phone, will upload", "Saved to Drive"
 
@@ -134,7 +134,7 @@ def test_wake_lock_returns_with_the_page(booth):
 def test_metrics_never_leave_the_phone(booth):
     r = booth.page.evaluate("""async () => { const u = 'https://odml.pa.googleapis.com/v1/log'; const a = (await fetch(u, { method: 'POST', body: 'x' })).status; const x = new XMLHttpRequest(); x.open('POST', u); await new Promise((ok) => { x.onloadend = ok; x.send('x'); }); return a; }""")
     assert r == 204; booth.shoot(); booth.page.tap("[data-bg=gold]"); booth.page.wait_for_function("document.querySelector('#busy').hidden"); time.sleep(65)
-    assert booth.hosts <= {"localhost:8781", ""}, booth.hosts
+    assert booth.hosts <= {f"localhost:{PORT}", ""}, booth.hosts
 
 def test_own_background(booth, tmp_path):
     f = tmp_path / "mine.png"; Image.new("RGB", (400, 300), (0, 200, 0)).save(f); booth.shoot()
@@ -152,8 +152,8 @@ def test_buttons_are_large_and_on_screen(make_booth, size, camera):
 def test_works_offline_after_first_load(make_booth):
     """Uses its own server, which is then switched off."""
     import threading, serve
-    s = serve.make(8782); threading.Thread(target=s.serve_forever, daemon=True).start()
-    b = make_booth(workers="allow"); b.app = "http://localhost:8782/"; b.open(); p = b.page
+    port = free_port(); s = serve.make(port); threading.Thread(target=s.serve_forever, daemon=True).start()
+    b = make_booth(workers="allow"); b.app = f"http://localhost:{port}/"; b.open(); p = b.page
     p.wait_for_function("navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated'", timeout=60000)
     s.shutdown(); s.server_close(); p.reload(); b.ready(); b.shoot(); p.tap("[data-bg=disco]"); p.wait_for_function("document.querySelector('#busy').hidden", timeout=60000)
     assert "aren’t working" not in p.text_content("#note"); p.tap("#save"); b.on("saved")
@@ -172,7 +172,7 @@ def test_background_worker_in_chrome(make_booth, pw, delegate):
     except Exception: pytest.skip("Chrome is not installed")
     b = make_booth(browser=chrome); b.app += "?delegate=" + delegate; b.open(); p = b.page
     b.hold(); p.wait_for_function(f"document.querySelector('#engine').textContent === 'Ready ({delegate.upper()})'", timeout=60000); b.close_host()
-    b.shoot(); p.tap("[data-bg=deco]"); p.wait_for_function("document.querySelector('#busy').hidden", timeout=40000); assert "working" not in p.text_content("#note"); p.tap("#save"); b.on("saved"); assert b.errors == []; assert b.hosts <= {"localhost:8781", ""}; chrome.close()
+    b.shoot(); p.tap("[data-bg=deco]"); p.wait_for_function("document.querySelector('#busy').hidden", timeout=40000); assert "working" not in p.text_content("#note"); p.tap("#save"); b.on("saved"); assert b.errors == []; assert b.hosts <= {f"localhost:{PORT}", ""}; chrome.close()
 
 def test_finger_on_the_screen_while_loading(booth):
     """A held touch during the first run once froze the page when the GPU was used there."""

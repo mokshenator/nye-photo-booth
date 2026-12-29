@@ -35,7 +35,7 @@ button:disabled { opacity: .5; }
 
 /* Countdown */
 #count .look { position: absolute; top: calc(var(--t) + 18px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: var(--gold); padding: 10px 22px; border-radius: 99px; font-size: 22px; font-weight: 700; }
-#number { position: absolute; inset: 0; display: grid; place-items: center; font: 800 min(82vh, 105vw)/1 "Avenir Next", "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; color: #fff; opacity: .92; text-shadow: 0 0 40px rgba(17, 18, 43, .75), 0 4px 0 rgba(17, 18, 43, .5); }
+#number { position: absolute; inset: 0; display: grid; place-items: center; font: 800 min(38vh, 46vw, 300px)/1 "Avenir Next", "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; color: #fff; opacity: .92; text-shadow: 0 0 40px rgba(17, 18, 43, .75), 0 4px 0 rgba(17, 18, 43, .5); }
 #number b { font-weight: inherit; animation: tick 1s ease-out both; }
 @keyframes tick { from { transform: scale(1.25); } 25%, to { transform: scale(1); } }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
@@ -54,7 +54,10 @@ button:disabled { opacity: .5; }
 .strip button { flex: none; background: var(--ink2); box-shadow: inset 0 0 0 1.5px var(--line); }
 .strip button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); color: var(--gold); }
 #backgrounds button { width: 92px; min-height: 0; padding: 0 0 5px; font-size: 13px; font-weight: 600; border-radius: 12px; overflow: hidden; }
-#backgrounds canvas, #backgrounds i { display: grid; place-items: center; width: 92px; height: 62px; margin-bottom: 4px; font: 300 34px/1 -apple-system, sans-serif; background: #2b2e63; }
+#backgrounds canvas, #backgrounds img, #backgrounds i { display: grid; place-items: center; width: 92px; height: 62px; object-fit: cover; margin-bottom: 4px; font: 300 34px/1 -apple-system, sans-serif; background: #2b2e63; }
+.moving { position: relative; }
+.moving::after { content: ""; position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: rgba(17, 18, 43, .8); }
+.moving::before { content: ""; position: absolute; z-index: 1; top: 11px; right: 11px; border: 5px solid transparent; border-left: 8px solid var(--gold); border-right: 0; }
 #note { min-height: 24px; padding: 4px 16px 0; font-size: 15px; color: var(--gold); }
 .actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; padding: 8px 16px 0; }
 
@@ -80,6 +83,8 @@ button:disabled { opacity: .5; }
 dl { margin: 18px 0 0; } dl div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); } dt { color: var(--soft); } dd { margin: 0; font-weight: 700; text-align: right; }
 #host [role=status], #host [role=alert] { margin-top: 10px; color: var(--gold); overflow-wrap: anywhere; }
 #host [role=status]:empty { display: none; }
+#host .help { color: var(--soft); margin: 6px 0 12px; } #bgAdd { width: 100%; }
+#bgList { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; margin-top: 14px; } #bgList img { display: block; width: 100%; aspect-ratio: 256 / 172; object-fit: cover; border-radius: 10px; margin-bottom: 6px; } #bgList button { width: 100%; min-height: 44px; padding: 6px; font-size: 15px; }
 #exportBox { margin-top: 14px; display: grid; gap: 10px; }
 #sheet { margin: 16px 0; background: #fff; color: #11122b; border-radius: 12px; padding: 24px; text-align: center; font-size: 18px; }
 .sheetTitle { font: 700 34px/1.1 Didot, "Bodoni 72", Georgia, serif; } #qr svg { display: block; width: min(100%, 320px); height: auto; margin: 12px auto; }
@@ -94,7 +99,7 @@ dl { margin: 18px 0 0; } dl div { display: flex; justify-content: space-between;
   .panel { justify-content: space-between; } .choices { overflow-y: auto; min-height: 0; }
   #saved { grid-template-columns: auto auto; column-gap: 34px; } #savedPhoto { grid-row: 1 / 3; max-width: 54vw; max-height: 80vh; } #saveState { align-self: end; max-width: 12em; } #next { align-self: start; }
 }
-@media (orientation: landscape) and (max-height: 430px) { .panel h2 { padding: 2px 16px 0; font-size: 14px; } #backgrounds canvas, #backgrounds i { height: 50px; } .actions .big { min-height: 56px; } #note { min-height: 20px; padding-top: 0; font-size: 14px; } }
-@media (min-width: 700px) and (min-height: 700px) { #backgrounds button { width: 128px; font-size: 16px; } #backgrounds canvas, #backgrounds i { width: 128px; height: 88px; } }
+@media (orientation: landscape) and (max-height: 430px) { .panel h2 { padding: 2px 16px 0; font-size: 14px; } #backgrounds canvas, #backgrounds img, #backgrounds i { height: 50px; } .actions .big { min-height: 56px; } #note { min-height: 20px; padding-top: 0; font-size: 14px; } }
+@media (min-width: 700px) and (min-height: 700px) { #backgrounds button { width: 128px; font-size: 16px; } #backgrounds canvas, #backgrounds img, #backgrounds i { width: 128px; height: 88px; } }
 @media (prefers-reduced-motion: reduce) { #number b { animation: none; } #badge.held { transition: none; } }
 @media print { body, html { background: #fff; height: auto; } #booth, #host > *:not(#panel), #panel > *:not(#qrBox), #print { display: none !important; } #host { position: static; padding: 0; background: #fff; } #sheet { font-size: 24px; padding: 8vh 0; } .sheetTitle { font-size: 60px; } #qr svg { width: 14cm; } }

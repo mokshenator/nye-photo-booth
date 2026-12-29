@@ -5,16 +5,18 @@ import serve
 
 HERE = pathlib.Path(__file__).parent
 PASSCODE = secrets.token_urlsafe(12)  # new for every run, never written down
-APP = "http://localhost:8781/"
 
 
 def free_port():
     with socket.socket() as s: s.bind(("127.0.0.1", 0)); return s.getsockname()[1]
 
+PORT = free_port()  # so that several test runs can go side by side
+APP = f"http://localhost:{PORT}/"
+
 
 @pytest.fixture(scope="session")
 def app():
-    s = serve.make(8781); threading.Thread(target=s.serve_forever, daemon=True).start(); yield APP; s.shutdown()
+    s = serve.make(PORT); threading.Thread(target=s.serve_forever, daemon=True).start(); yield APP; s.shutdown()
 
 
 class Google:

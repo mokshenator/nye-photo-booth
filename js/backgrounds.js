@@ -1,5 +1,5 @@
-// Eight original party backgrounds. Each is drawn from scratch at any size, and
-// the fixed random seed makes the saved photo match the preview exactly.
+// Original party backgrounds, eight still and four moving. Each is drawn from scratch at any
+// size, and the fixed random seed makes the saved photo match the preview exactly.
 const TAU = Math.PI * 2;
 function rng(seed) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function wash(g, w, h, stops, angle = 90) {
@@ -34,8 +34,10 @@ function fireworks(g, w, h) {
       }
     });
   });
-  // skyline with lit windows
-  let x = 0;
+  skyline(g, w, h, r);
+}
+function skyline(g, w, h, r) { // with lit windows
+  const s = Math.min(w, h); let x = 0;
   while (x < w) {
     const bw = s * (0.05 + r() * 0.08), bh = s * (0.1 + r() * 0.2);
     g.fillStyle = '#080a1c'; g.fillRect(x, h - bh, bw + 1, bh);
@@ -146,10 +148,10 @@ function aurora(g, w, h) {
   wash(g, w, h, [[0, '#04101f'], [0.6, '#0c3a4a'], [1, '#1d5a63']]);
   for (let i = 0; i < 220; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.7})`; const k = s * (0.001 + r() * 0.0025); g.beginPath(); g.arc(r() * w, r() * h * 0.75, k, 0, TAU); g.fill(); }
   light(g, () => [['70,255,170', 0.42, 0.34, 1], ['90,200,255', 0.32, 0.26, 2.2], ['190,110,255', 0.24, 0.2, 3.7]].forEach(([c, base, tall, ph]) => {
-    const step = Math.max(1, w / 260);
-    for (let x = -step; x < w + step; x += step) {
-      const t = x / w, y = h * (base + 0.07 * Math.sin(t * 5 + ph) + 0.035 * Math.sin(t * 13 + ph * 2)), H = h * tall * (0.65 + 0.35 * Math.sin(t * 21 + ph * 3) * Math.sin(t * 8 + ph));
-      const l = g.createLinearGradient(0, y - H, 0, y + H * 0.18); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(0.8, `rgba(${c},.4)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x, y - H, step + 0.6, H * 1.18);
+    for (let i = 0; i < 260; i++) { // whole-pixel strips that never overlap, so every size looks equally bright
+      const x = Math.round(i * w / 260), wide = Math.round((i + 1) * w / 260) - x, t = i / 260; if (!wide) continue;
+      const y = h * (base + 0.07 * Math.sin(t * 5 + ph) + 0.035 * Math.sin(t * 13 + ph * 2)), H = h * tall * (0.65 + 0.35 * Math.sin(t * 21 + ph * 3) * Math.sin(t * 8 + ph));
+      const l = g.createLinearGradient(0, y - H, 0, y + H * 0.18); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(0.8, `rgba(${c},.4)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x, y - H, wide, H * 1.18);
     }
   }));
   const ridge = (base, amp, fill, seed) => { const q = rng(seed); g.fillStyle = fill; g.beginPath(); g.moveTo(0, h); let up = q() > 0.5; let x = -s * 0.1; while (x < w + s * 0.2) { g.lineTo(x, h * base - (up ? amp * (0.6 + q() * 0.6) : amp * q() * 0.45) * s); x += s * (0.06 + q() * 0.13); up = !up; } g.lineTo(w, h); g.fill(); };
@@ -158,7 +160,65 @@ function aurora(g, w, h) {
   for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; g.beginPath(); g.arc(r() * w, r() * h, s * (0.0015 + r() * 0.005), 0, TAU); g.fill(); }
 }
 
+// ---------- moving ones: draw() is the still part, over() adds what moves at time t (seconds) ----------
+const wrap = (v) => v - Math.floor(v);
+const CONFETTI = (() => { const r = rng(404); return Array.from({ length: 170 }, (_, i) => ({ x: r(), y: r(), v: 0.09 + r() * 0.13, size: 0.007 + r() * 0.011, sway: 0.01 + r() * 0.03, spin: 1.5 + r() * 4, ph: r() * TAU, tilt: r() * TAU, c: ['#f5d58f', '#ff6152', '#eceeff', '#ffb347', '#7fd3e6', '#f7a1c4'][i % 6] })); })();
+function stage(g, w, h) {
+  wash(g, w, h, [[0, '#1a1145'], [0.6, '#4a1c63'], [1, '#9c3164']]);
+  light(g, () => { glow(g, w * 0.2, h * 0.05, Math.max(w, h) * 0.5, '120,90,220', 0.3); glow(g, w * 0.85, h * 0.1, Math.max(w, h) * 0.45, '230,90,120', 0.3); });
+}
+function confettiRain(g, w, h, t) {
+  const s = Math.min(w, h);
+  for (const p of CONFETTI) {
+    const y = wrap(p.y + t * p.v) * 1.1 - 0.05, x = wrap(p.x + Math.sin(t * 1.3 + p.ph) * p.sway), k = p.size * s;
+    g.save(); g.translate(x * w, y * h); g.rotate(p.tilt + t * p.spin * 0.4); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(t * p.spin + p.ph))); g.fillStyle = p.c; g.fillRect(-k, -k * 0.6, k * 2, k * 1.2); g.restore();
+  }
+}
+function night(g, w, h) {
+  const r = rng(515), s = Math.min(w, h);
+  wash(g, w, h, [[0, '#050822'], [0.6, '#171a4d'], [1, '#54306b']]);
+  for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + r() * 0.45})`; g.fillRect(r() * w, r() * h * 0.7, s * 0.0025, s * 0.0025); }
+  skyline(g, w, h, r);
+}
+const BURSTS = [[0.18, 0.24, 0.32, 0], [0.82, 0.2, 0.34, 1.1], [0.5, 0.13, 0.26, 2], [0.1, 0.52, 0.22, 2.7], [0.9, 0.5, 0.24, 0.6], [0.36, 0.34, 0.2, 3.3], [0.66, 0.32, 0.22, 1.7]];
+function fireworkShow(g, w, h, t) {
+  const s = Math.min(w, h), colors = ['255,196,92', '255,104,120', '120,200,255', '255,236,190', '190,130,255', '130,240,200'];
+  light(g, () => BURSTS.forEach(([bx, by, size, start], n) => {
+    const every = 3.9, clock = t + start + every, age = clock % every, round = Math.floor(clock / every), r = rng(n * 97 + round * 13 + 1);
+    const cx = (bx + (r() - 0.5) * 0.08) * w, cy = (by + (r() - 0.5) * 0.06) * h, col = colors[(n + round) % colors.length], R = size * s;
+    if (age < 0.7) { const y = h + (cy - h) * (1 - (1 - age / 0.7) ** 2); glow(g, cx, y, s * 0.014, '255,235,190', 0.3); return; } // the rocket going up
+    const a = (age - 0.7) / 2.6; if (a > 1) return;
+    const grow = 1 - (1 - a) ** 3, fade = a < 0.45 ? 1 : 1 - (a - 0.45) / 0.55, drop = R * 0.35 * a * a;
+    if (a < 0.2) { g.globalAlpha = 1 - a / 0.2; glow(g, cx, cy, R, col, 0.12); }
+    g.globalAlpha = fade; g.lineCap = 'round'; g.lineWidth = s * 0.0034; g.strokeStyle = `rgba(${col},.8)`; g.beginPath();
+    const ends = [];
+    for (let i = 0; i < 40; i++) { const q = i / 40 * TAU + r() * 0.1, L = R * grow * (0.7 + r() * 0.35), back = Math.max(0, grow - 0.3) / Math.max(grow, 0.01), ex = cx + Math.cos(q) * L, ey = cy + Math.sin(q) * L + drop; g.moveTo(cx + Math.cos(q) * L * back, cy + Math.sin(q) * L * back + drop * 0.7); g.lineTo(ex, ey); ends.push([ex, ey]); }
+    g.stroke(); g.fillStyle = 'rgba(255,250,230,.95)'; g.beginPath(); for (const [x, y] of ends) { g.moveTo(x + s * 0.004, y); g.arc(x, y, s * 0.004, 0, TAU); } g.fill(); g.globalAlpha = 1;
+  }));
+}
+const FLAKES = (() => { const r = rng(606); return Array.from({ length: 190 }, () => ({ x: r(), y: r(), z: 0.3 + r() * r() * 0.9, ph: r() * TAU })); })();
+function snowfall(g, w, h, t) {
+  const s = Math.min(w, h);
+  for (const f of FLAKES) { const y = wrap(f.y + t * 0.075 * f.z) * 1.06 - 0.03, x = wrap(f.x + Math.sin(t * 0.7 + f.ph) * 0.02 * f.z + t * 0.008); g.fillStyle = `rgba(255,255,255,${Math.min(0.95, 0.35 + f.z * 0.5)})`; g.beginPath(); g.arc(x * w, y * h, s * 0.007 * f.z, 0, TAU); g.fill(); }
+}
+function club(g, w, h) { wash(g, w, h, [[0, '#0d0b2e'], [0.7, '#241552'], [1, '#0a0820']]); }
+const SPOTS = (() => { const r = rng(707); return Array.from({ length: 46 }, (_, i) => ({ x: r(), y: r(), R: 0.03 + r() * 0.08, ph: r() * TAU, v: 0.7 + r() * 1.6, c: ['255,97,82', '245,213,143', '90,170,255', '225,90,200'][i % 4] })); })();
+function danceLights(g, w, h, t) {
+  const s = Math.min(w, h), L = Math.hypot(w, h);
+  light(g, () => {
+    [[0.05, 0.5, '255,97,82'], [0.3, 1.7, '245,213,143'], [0.7, 3.1, '90,170,255'], [0.95, 4.4, '225,90,200']].forEach(([x, ph, c], i) => {
+      const a = Math.PI / 2 + (0.5 - x) * 0.8 + Math.sin(t * (0.9 + i * 0.13) + ph) * 0.55, wide = 0.09, l = g.createRadialGradient(x * w, -s * 0.04, 0, x * w, -s * 0.04, L);
+      l.addColorStop(0, `rgba(${c},.75)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l;
+      g.beginPath(); g.moveTo(x * w, -s * 0.04); g.lineTo(x * w + Math.cos(a - wide) * L, Math.sin(a - wide) * L); g.lineTo(x * w + Math.cos(a + wide) * L, Math.sin(a + wide) * L); g.fill();
+    });
+    for (const p of SPOTS) { g.globalAlpha = 0.12 + 0.4 * (0.5 + 0.5 * Math.sin(t * p.v + p.ph)) ** 2; g.fillStyle = `rgb(${p.c})`; g.beginPath(); g.arc(wrap(p.x + t * 0.012) * w, p.y * h, p.R * s, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+  });
+}
+
 export const BACKGROUNDS = [
+  { id: 'm-fireworks', name: 'Firework show', draw: night, over: fireworkShow }, { id: 'm-confetti', name: 'Confetti rain', draw: stage, over: confettiRain },
+  { id: 'm-lights', name: 'Dance lights', draw: club, over: danceLights }, { id: 'm-snow', name: 'Falling snow', draw: aurora, over: snowfall },
   { id: 'fireworks', name: 'Fireworks', draw: fireworks }, { id: 'gold', name: 'Gold lights', draw: goldBokeh },
   { id: 'disco', name: 'Disco', draw: disco }, { id: 'neon', name: 'Neon 2027', draw: neon },
   { id: 'champagne', name: 'Champagne', draw: champagne }, { id: 'balloons', name: 'Balloons', draw: balloons },
