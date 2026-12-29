@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New Year's Eve Photo Booth</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A photo booth for New Year's Eve, December 31, 2026.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#11122b">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Photo Booth">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-screen="start">
+<div id="booth">
+  <video id="video" class="mirrored" playsinline muted autoplay aria-label="Live camera preview"></video>
+
+  <section id="start" class="screen">
+    <button id="badge" type="button" aria-label="2027. Hosts: press and hold">20<br>27</button>
+    <button id="switch" type="button" class="quiet">Use back camera</button>
+    <div class="dock">
+      <p id="lastSave" class="chip" role="status" hidden></p>
+      <button id="startBtn" type="button"><svg viewBox="0 0 200 200" aria-hidden="true"><g id="ticks"></g></svg><span>Start</span></button>
+    </div>
+  </section>
+
+  <section id="count" class="screen" aria-live="assertive">
+    <p class="look">Look at the camera</p>
+    <div id="number"></div>
+  </section>
+
+  <section id="edit" class="screen">
+    <div class="photo"><canvas id="preview" role="img" aria-label="Your photo"></canvas><p id="busy" class="chip" role="status" hidden></p></div>
+    <div class="panel">
+      <div class="choices">
+        <h2>Background</h2>
+        <div id="backgrounds" class="strip" role="group" aria-label="Background"></div>
+        <h2>Filter</h2>
+        <div id="filters" class="strip" role="group" aria-label="Filter and frame"></div>
+        <p id="note" role="status"></p>
+      </div>
+      <div class="actions">
+        <button id="retake" type="button" class="quiet big">Retake</button>
+        <button id="save" type="button" class="go big">Save</button>
+      </div>
+    </div>
+    <input id="ownFile" type="file" accept="image/*" hidden>
+  </section>
+
+  <section id="saved" class="screen">
+    <canvas id="savedPhoto" role="img" aria-label="Your finished photo"></canvas>
+    <p id="saveState" role="status"></p>
+    <button id="next" type="button" class="go big">Next photo</button>
+  </section>
+
+  <section id="problem" role="alert" hidden>
+    <h1 id="problemTitle"></h1><p id="problemText"></p>
+    <button id="restart" type="button" class="go big">Restart camera</button>
+  </section>
+  <div id="flash" aria-hidden="true"></div>
+</div>
+
+<section id="host" hidden aria-label="Host screen">
+  <form id="gate" autocomplete="off">
+    <h1>Host screen</h1>
+    <label>Passcode<input id="gatePass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <p id="gateNote" role="alert"></p>
+    <div class="row"><button type="button" class="quiet big" data-close>Back to booth</button><button class="go big">Open</button></div>
+  </form>
+  <div id="panel" hidden>
+    <header><h1>Host screen</h1><button type="button" class="quiet" data-close>Back to booth</button></header>
+    <dl>
+      <div><dt>Photos waiting on this phone</dt><dd id="pending">0</dd></div>
+      <div><dt>Works offline</dt><dd id="offline">Checking</dd></div>
+      <div><dt>Camera</dt><dd id="camInfo">Off</dd></div>
+      <div><dt>Background changer</dt><dd id="engine">Not loaded yet</dd></div>
+      <div><dt>Free space for photos</dt><dd id="space">Unknown</dd></div>
+    </dl>
+    <p id="hostNote" role="status"></p>
+    <div class="grid"><button id="retry" type="button" class="go">Retry now</button><button id="export" type="button" class="quiet">Export all photos</button></div>
+    <div id="exportBox" hidden></div>
+    <form id="config" autocomplete="off">
+      <h2>Google Drive script</h2>
+      <label>Script URL<input id="url" type="url" inputmode="url" placeholder="Ends in /exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <label>Passcode<input id="pass" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <div class="grid"><button class="go">Save settings</button><button id="test" type="button" class="quiet">Test upload</button></div>
+      <p id="configNote" role="status"></p>
+    </form>
+    <h2>Photo folder</h2>
+    <div class="grid"><button id="openFolder" type="button" class="quiet">Open folder</button><button id="showQr" type="button" class="quiet">Folder QR code</button></div>
+    <p id="folderNote" role="status"></p>
+    <div id="qrBox" hidden>
+      <div id="sheet"><p class="sheetTitle">Tonight’s photos</p><div id="qr"></div><p>Point your camera here to see them</p></div>
+      <button id="print" type="button" class="quiet">Print QR code</button>
+    </div>
+  </div>
+</section>
+<noscript>This photo booth needs JavaScript. Turn it on in Settings, then reload.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

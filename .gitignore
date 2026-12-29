@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+test-results/
+test-photo.jpg
+before*.jpg
+after*.jpg
+*.local.*
+.env
+.clasp.json
