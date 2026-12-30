@@ -24,9 +24,12 @@ TALL, WIDE = (1080, 1440), (1440, 1080)
     ((956, 440), WIDE, 90, "left"), ((956, 440), WIDE, -90, "right"), ((844, 340), WIDE, 90, "left"), ((667, 331), (1920, 1080), -90, "right")])
 def test_arrow_and_countdown_sit_by_the_front_camera(make_booth, size, camera, turn, edge):
     b = make_booth(size, camera, init=f"Object.defineProperty(window, 'orientation', {{ get: () => {turn} }});"); b.open(warm=False); b.page.tap("#startBtn"); b.on("count", 3000); time.sleep(0.7)
-    arrow, number = b.page.locator(".look svg").bounding_box(), b.page.locator("#number b").bounding_box(); w, h = size
-    turned = b.page.evaluate("(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.look svg')).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); })()")
-    px = b.page.evaluate("parseFloat(getComputedStyle(document.querySelector('#number')).fontSize)"); print(size, edge, px)
+    # Measured in one go, because the number is replaced every second.
+    m = b.page.evaluate("""() => { const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+      const t = new DOMMatrix(getComputedStyle(document.querySelector('.look svg')).transform);
+      return { screen: document.body.dataset.screen, arrow: box('.look svg'), number: box('#number b'), turned: Math.round(Math.atan2(t.b, t.a) * 180 / Math.PI), px: parseFloat(getComputedStyle(document.querySelector('#number')).fontSize) }; }""")
+    arrow, number, turned, px = m["arrow"], m["number"], m["turned"], m["px"]; w, h = size; print(size, edge, px)
+    assert m["screen"] == "count" and arrow["width"] > 30 and number["width"] > 30
     assert min(size) * 0.25 <= px <= min(size) * 0.44
     for r in (arrow, number): assert r["x"] >= 0 and r["y"] >= 0 and r["x"] + r["width"] <= w and r["y"] + r["height"] <= h
     middle = lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2); (ax, ay), (nx, ny) = middle(arrow), middle(number)
