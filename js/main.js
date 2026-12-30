@@ -56,11 +56,17 @@ function goToStart() {
   if (camera.problem) camera.onproblem(camera.problem);
   else if (!camera.stream) camera.start();
 }
+// Which edge of the screen the front camera is on. iPhones report 90 when turned so that the top of the phone is on the left.
+function aim() {
+  const turn = window.orientation ?? 0;
+  document.body.dataset.lens = camera.facing !== 'user' ? 'none' : turn === 90 ? 'left' : turn === -90 || turn === 270 ? 'right' : turn === 180 ? 'none' : 'top';
+}
+addEventListener('orientationchange', aim); addEventListener('resize', aim);
 async function countdown() {
   sound.unlock(); stayAwake();
   if (!camera.live) { if (!(await camera.start())) return; await wait(300); }
   const run = ++countdownRun;
-  show('count');
+  aim(); show('count');
   const t0 = performance.now();
   for (let n = 5; n >= 1; n--) {
     $('number').replaceChildren(Object.assign(document.createElement('b'), { textContent: n }));

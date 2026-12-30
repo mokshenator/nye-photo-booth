@@ -1,4 +1,4 @@
-"""Countdown size, the host's own backgrounds, GIFs and moving backgrounds."""
+"""Countdown and camera arrow, the host's own backgrounds, GIFs and moving backgrounds."""
 import base64, io, random, time
 import pytest
 from PIL import Image, ImageChops, ImageDraw, ImageSequence, ImageStat
@@ -19,11 +19,23 @@ def add(b, *files):
     p.set_input_files("#bgFiles", list(files)); p.wait_for_function("document.querySelector('#bgNote').textContent.startsWith('Added')"); note = p.text_content("#bgNote"); b.close_host(); return note
 
 
-@pytest.mark.parametrize("size,camera", [((440, 956), (1080, 1920)), ((375, 553), (1080, 1920)), ((956, 440), (1920, 1080)), ((667, 331), (1920, 1080))])
-def test_countdown_fits_with_room_to_spare(make_booth, size, camera):
-    b = make_booth(size, camera); b.open(warm=False); b.page.tap("#startBtn"); b.on("count", 3000); time.sleep(0.7)
-    px = b.page.evaluate("parseFloat(getComputedStyle(document.querySelector('#number')).fontSize)"); print(size, px)
-    assert min(size) * 0.36 <= px <= min(size) * 0.47 and px <= 300
+TALL, WIDE = (1080, 1440), (1440, 1080)
+@pytest.mark.parametrize("size,camera,turn,edge", [((440, 956), TALL, 0, "top"), ((440, 754), TALL, 0, "top"), ((375, 553), (1080, 1920), 0, "top"),
+    ((956, 440), WIDE, 90, "left"), ((956, 440), WIDE, -90, "right"), ((844, 340), WIDE, 90, "left"), ((667, 331), (1920, 1080), -90, "right")])
+def test_arrow_and_countdown_sit_by_the_front_camera(make_booth, size, camera, turn, edge):
+    b = make_booth(size, camera, init=f"Object.defineProperty(window, 'orientation', {{ get: () => {turn} }});"); b.open(warm=False); b.page.tap("#startBtn"); b.on("count", 3000); time.sleep(0.7)
+    arrow, number = b.page.locator(".look svg").bounding_box(), b.page.locator("#number b").bounding_box(); w, h = size
+    turned = b.page.evaluate("(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.look svg')).transform); return Math.round(Math.atan2(m.b, m.a) * 180 / Math.PI); })()")
+    px = b.page.evaluate("parseFloat(getComputedStyle(document.querySelector('#number')).fontSize)"); print(size, edge, px)
+    assert min(size) * 0.25 <= px <= min(size) * 0.44
+    for r in (arrow, number): assert r["x"] >= 0 and r["y"] >= 0 and r["x"] + r["width"] <= w and r["y"] + r["height"] <= h
+    middle = lambda r: (r["x"] + r["width"] / 2, r["y"] + r["height"] / 2); (ax, ay), (nx, ny) = middle(arrow), middle(number)
+    if edge == "top": assert turned == 0 and abs(ax - w / 2) < 3 and abs(nx - w / 2) < 3 and ay < 60 and ay < ny < h * 0.35
+    else: assert abs(ay - h / 2) < 12 and abs(ny - h / 2) < 12 and (turned == -90 and ax < 70 and ax < nx < w * 0.3 if edge == "left" else turned == 90 and ax > w - 70 and ax > nx > w * 0.7)
+
+def test_no_arrow_with_the_back_camera(make_booth):
+    b = make_booth(); b.open(warm=False); p = b.page; p.tap("#switch"); p.wait_for_function("document.querySelector('#switch').textContent === 'Use front camera'"); b.ready(warm=False)
+    p.tap("#startBtn"); b.on("count", 3000); time.sleep(0.5); assert not p.locator(".look").is_visible() and p.locator("#number").is_visible()
 
 def gifs(tmp):
     """GIFs with the awkward features: see-through dots, partial frames, every clean-up mode, many colours, line skipping."""

@@ -34,9 +34,24 @@ button:disabled { opacity: .5; }
 #startBtn span { position: relative; }
 
 /* Countdown */
-#count .look { position: absolute; top: calc(var(--t) + 18px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: var(--gold); padding: 10px 22px; border-radius: 99px; font-size: 22px; font-weight: 700; }
-#number { position: absolute; inset: 0; display: grid; place-items: center; font: 800 min(38vh, 46vw, 300px)/1 "Avenir Next", "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; color: #fff; opacity: .92; text-shadow: 0 0 40px rgba(17, 18, 43, .75), 0 4px 0 rgba(17, 18, 43, .5); }
-#number b { font-weight: inherit; animation: tick 1s ease-out both; }
+/* The arrow and number sit at the edge of the screen where the front camera is, and the preview moves out of their way. */
+#aim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+[data-lens=top] #aim { flex-direction: column; justify-content: flex-start; padding-top: calc(var(--t) + 8px); }
+[data-lens=left] #aim { justify-content: flex-start; gap: 14px; padding-left: calc(var(--l) + 8px); }
+[data-lens=right] #aim { flex-direction: row-reverse; justify-content: flex-start; gap: 14px; padding-right: calc(var(--r) + 8px); }
+[data-screen=count][data-lens=top] #video { object-position: 50% 100%; }
+[data-screen=count][data-lens=left] #video { object-position: 0 50%; } /* the preview is mirrored, so this is the far side */
+[data-screen=count][data-lens=right] #video { object-position: 100% 50%; }
+.look { display: flex; align-items: center; gap: 12px; padding: 6px 20px; border-radius: 28px; background: var(--ink); color: var(--gold); font-size: 24px; font-weight: 750; line-height: 1.1; }
+[data-lens=left] .look, [data-lens=right] .look { flex-direction: column; gap: 8px; padding: 14px 10px; }
+[data-lens=none] .look { display: none; }
+.look svg { width: 48px; height: 56px; fill: var(--gold); --turn: 0deg; animation: point .5s ease-in-out infinite alternate; }
+[data-lens=left] .look svg { --turn: -90deg; } [data-lens=right] .look svg { --turn: 90deg; }
+@keyframes point { from { transform: rotate(var(--turn)) translateY(5px); } to { transform: rotate(var(--turn)) translateY(-4px); } }
+#number { font: 800 min(19vh, 36vw, 260px)/1 "Avenir Next", "Helvetica Neue", sans-serif; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 40px rgba(17, 18, 43, .75), 0 4px 0 rgba(17, 18, 43, .5); }
+[data-lens=left] #number, [data-lens=right] #number { font-size: min(42vh, 18vw, 260px); }
+[data-lens=none] #number { font-size: min(38vh, 46vw, 300px); }
+#number b { display: block; font-weight: inherit; animation: tick 1s ease-out both; }
 @keyframes tick { from { transform: scale(1.25); } 25%, to { transform: scale(1); } }
 #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
 #flash.on { animation: flash .7s ease-out; }
@@ -53,8 +68,8 @@ button:disabled { opacity: .5; }
 .strip::-webkit-scrollbar { display: none; }
 .strip button { flex: none; background: var(--ink2); box-shadow: inset 0 0 0 1.5px var(--line); }
 .strip button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--gold); color: var(--gold); }
-#backgrounds button { width: 92px; min-height: 0; padding: 0 0 5px; font-size: 13px; font-weight: 600; border-radius: 12px; overflow: hidden; }
-#backgrounds canvas, #backgrounds img, #backgrounds i { display: grid; place-items: center; width: 92px; height: 62px; object-fit: cover; margin-bottom: 4px; font: 300 34px/1 -apple-system, sans-serif; background: #2b2e63; }
+#backgrounds button { width: 104px; min-height: 0; padding: 0 0 5px; font-size: 13px; font-weight: 600; border-radius: 12px; overflow: hidden; }
+#backgrounds canvas, #backgrounds img, #backgrounds i { display: grid; place-items: center; width: 104px; height: 62px; object-fit: cover; margin-bottom: 4px; font: 300 34px/1 -apple-system, sans-serif; background: #2b2e63; }
 .moving { position: relative; }
 .moving::after { content: ""; position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: rgba(17, 18, 43, .8); }
 .moving::before { content: ""; position: absolute; z-index: 1; top: 11px; right: 11px; border: 5px solid transparent; border-left: 8px solid var(--gold); border-right: 0; }
@@ -101,5 +116,5 @@ dl { margin: 18px 0 0; } dl div { display: flex; justify-content: space-between;
 }
 @media (orientation: landscape) and (max-height: 430px) { .panel h2 { padding: 2px 16px 0; font-size: 14px; } #backgrounds canvas, #backgrounds img, #backgrounds i { height: 50px; } .actions .big { min-height: 56px; } #note { min-height: 20px; padding-top: 0; font-size: 14px; } }
 @media (min-width: 700px) and (min-height: 700px) { #backgrounds button { width: 128px; font-size: 16px; } #backgrounds canvas, #backgrounds img, #backgrounds i { width: 128px; height: 88px; } }
-@media (prefers-reduced-motion: reduce) { #number b { animation: none; } #badge.held { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #number b { animation: none; } .look svg { animation: none; transform: rotate(var(--turn)); } #badge.held { transition: none; } }
 @media print { body, html { background: #fff; height: auto; } #booth, #host > *:not(#panel), #panel > *:not(#qrBox), #print { display: none !important; } #host { position: static; padding: 0; background: #fff; } #sheet { font-size: 24px; padding: 8vh 0; } .sheetTitle { font-size: 60px; } #qr svg { width: 14cm; } }

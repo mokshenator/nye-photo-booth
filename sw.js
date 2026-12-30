@@ -1,6 +1,6 @@
 // Made by tools/make_sw.py. Do not edit by hand.
 // Stores the whole booth on the phone, so it keeps working without internet.
-const CACHE = 'nye-booth-d0445693f83d';
+const CACHE = 'nye-booth-440acc2df3d4';
 const FILES = [
  "./",
  "css/app.css",

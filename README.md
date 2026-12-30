@@ -33,18 +33,18 @@ Guests can also use a picture or GIF for one photo with **Add my own**.
 
 ## 10 minute test on the iPhone
 
-Use a normal Safari tab, not Private Browsing, because private tabs erase saved photos. Use the same tab type at the party: a Home Screen icon keeps its own separate settings and photos.
+Use a normal Safari tab, not Private Browsing, because private tabs erase saved photos. Use the same browser and tab type at the party: Safari, Chrome and a Home Screen icon each keep their own separate settings and photos.
 
 1. Open the booth and allow the camera. To stop it asking again, open the page menu in the address bar, then **Website Settings**, and set Camera to **Allow**.
 2. Hold the **2027** badge for 2 seconds. Enter the script URL and passcode and tap **Test upload**. Wait until **Works offline** says "Ready" and **Background changer** says "Ready (GPU)" or "Ready (CPU)".
-3. Take a photo. Check for five beeps, big numbers and a white flash.
+3. Take a photo. Check for five beeps, big numbers next to an arrow that points at the front camera, and a white flash.
 4. Hold up some writing. It should look reversed in the preview and normal in the saved photo.
 5. With two or more people, arms raised, try three backgrounds, including a moving one, each filter and the frame. Tap **Save** and wait for "Saved to Drive".
 6. Open the folder in Drive. There should be two files for that photo: finished and original.
 7. Tap **Retake** once. Then take another photo and leave the phone alone for 60 seconds. It should save itself and return to Start.
 8. Turn on Airplane Mode, with Wi-Fi off. Reload the page, then take and save a photo. It should say "Saved on this phone, will upload".
 9. Turn the connection back on. Within about 30 seconds the status should change to "Saved to Drive".
-10. Turn the phone sideways and take one more. Try the back camera. Lock and unlock the phone, and check that the preview comes back.
+10. Turn the phone sideways, once each way, and take a photo. The arrow should point at the front camera both times. Try the back camera. Lock and unlock the phone, and check that the preview comes back.
 
 ## Party checklist
 
